@@ -35,6 +35,8 @@ internal static class SlotGroups
         public EntityCompositeDefinition? LastBlock;
         /// <summary>Checks in a row that found something else in the slot.</summary>
         public int Misses;
+        /// <summary>True once the slot was seen holding the group. A loaded group may wait a while for its toolbar to load.</summary>
+        public bool Seen;
         /// <summary>Our own requests the server has yet to carry out.</summary>
         public int Expected;
 
@@ -181,7 +183,7 @@ internal static class SlotGroups
             {
                 Slots.TryGetValue(slot, out var old);
                 if (keep)
-                    Slots[slot] = new Entry { Members = members, LastBlock = lastBlock, Expected = (old?.Expected ?? 0) + 1 };
+                    Slots[slot] = new Entry { Members = members, LastBlock = lastBlock, Expected = (old?.Expected ?? 0) + 1, Seen = true };
                 else
                     Slots.Remove(slot);
             }
@@ -213,10 +215,14 @@ internal static class SlotGroups
             {
                 if (slot.ToolbarIndexIndex >= data.ToolbarTiles.Count)
                     continue;
-                if (entry.Holds(ToolbarSlots.TileAt(data, slot)))
+                var tile = ToolbarSlots.TileAt(data, slot);
+                if (entry.Holds(tile))
+                {
                     entry.Misses = 0;
-                else if (++entry.Misses >= 3)
-                    Forget(slot, "its slot holds something else");
+                    entry.Seen = true;
+                }
+                else if (++entry.Misses >= (entry.Seen ? 3 : 30))
+                    Forget(slot, $"its slot holds something else ({tile?.GetType().Name ?? "nothing"})");
             }
         }
     }
@@ -252,7 +258,8 @@ internal static class SlotGroups
     /// <summary>The selected slot's tile and group, if that is one of those kept here.</summary>
     private static (ToolbarTile Tile, SlotGroup Group)? Selected(Session client, ToolbarScreenViewModel toolbar)
     {
-        if (ToolbarSlots.Data(client) is not { } data)
+        // While a world loads the game refreshes the dots before it has made its selection, and reading it then throws.
+        if (toolbar.Selection == null || ToolbarSlots.Data(client) is not { } data)
             return null;
         var slot = toolbar.CurrentToolbarSelection;
         // Only the player's own toolbar, not a cockpit's.
