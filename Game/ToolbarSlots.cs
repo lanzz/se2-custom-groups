@@ -55,6 +55,13 @@ internal static class ToolbarSlots
         PlayerToolbarServerSessionComponent.RequestSetTile(client, slot, released).SkipWait();
     }
 
+    /// <summary>Empties a slot through the same request the game's right click uses.</summary>
+    public static void Clear(Session client, ToolbarSelection slot)
+    {
+        var none = client.Get<IObservableReplication>().Release<ToolbarTile>(null);
+        PlayerToolbarServerSessionComponent.RequestSetTile(client, slot, none).SkipWait();
+    }
+
     /// <summary>
     /// A toolbar tile holding these blocks. One block in all its sizes is no group: that gets the game's own
     /// tile, which has no group marker.
@@ -70,6 +77,15 @@ internal static class ToolbarSlots
         Icon = Definition(selected).UIData.Icon,
         LastSelectedBlock = selected,
     };
+
+    /// <summary>
+    /// A tile of one of the game's block groups, made the way the build menu makes it (the group's definition makes none
+    /// itself): with the icon of its first block. Null if the group has no blocks.
+    /// </summary>
+    public static BlockGroupToolbarTile? GroupTile(BlockGroupDefinition? group) =>
+        group?.BlockKinds.FirstOrDefault(k => k.Blocks.Length > 0) is { } kind
+            ? new BlockGroupToolbarTile { BlockGroup = group, Icon = Definition(kind.Blocks[0]).UIData.Icon }
+            : null;
 
     /// <summary>The named block this one is a size of.</summary>
     public static BlockKindDefinition? Kind(EntityCompositeDefinition block) => Definition(block).BlockKind;

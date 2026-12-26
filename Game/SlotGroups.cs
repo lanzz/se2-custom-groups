@@ -196,6 +196,24 @@ internal static class SlotGroups
         ToolbarSlots.SetTile(client, slot, tile);
     }
 
+    /// <summary>Empties the slot, as the game's own right click does.</summary>
+    public static void Clear(Session client, ToolbarSelection slot)
+    {
+        lock (Lock)
+            if (EnterWorld())
+                Slots.Remove(slot);
+        ToolbarSlots.Clear(client, slot);
+    }
+
+    /// <summary>Puts a tile of the game's own in the slot, such as one of its block groups.</summary>
+    public static void SetPlain(Session client, ToolbarSelection slot, ToolbarTile tile)
+    {
+        lock (Lock)
+            if (EnterWorld())
+                Slots.Remove(slot);
+        ToolbarSlots.SetTile(client, slot, tile);
+    }
+
     /// <summary>
     /// Forgets groups whose slot got something else in a way the hooks don't see: a toolbar reset, or a save the
     /// game made without the plugin. UI thread, 1 Hz.
@@ -437,6 +455,8 @@ internal static class SlotGroups
     }
 
     /// <summary>Null if the game no longer has it.</summary>
+    public static Member? Load(SaveFile.Member saved) => Load(saved, AllTiles());
+
     private static Member? Load(SaveFile.Member saved, TileDefinition[] tiles)
     {
         if (saved.Tile is { } tile)
@@ -445,7 +465,7 @@ internal static class SlotGroups
         return blocks.Length == 0 ? null : Member.Of(blocks);
     }
 
-    private static EntityCompositeDefinition? Block(Guid id) =>
+    public static EntityCompositeDefinition? Block(Guid id) =>
         Singleton<DefinitionManager>.Instance.TryGetDefinition(id, out var definition) ? definition as EntityCompositeDefinition : null;
 
     private static bool IsEntered(Session server) => _world != null && _world.TryGetTarget(out var known) && known == server;
@@ -463,11 +483,12 @@ internal static class SlotGroups
         }
         // Saved before anything asked for the groups, such as the autosave right after loading: pass them on.
         return loaded?.Groups;
-
-        static SaveFile.Member ToSaved(Member m) => m.IsBlock
-            ? new(Blocks: m.Blocks.Select(b => b.Guid).ToList())
-            : new(Tile: m.Tile!.Guid);
     }
+
+    /// <summary>A member as ids of the game's definitions, the way our files hold it.</summary>
+    public static SaveFile.Member ToSaved(Member m) => m.IsBlock
+        ? new(Blocks: m.Blocks.Select(b => b.Guid).ToList())
+        : new(Tile: m.Tile!.Guid);
 
     /// <summary>This world's groups from the file earlier versions used: world seed -> "toolbar:slot" -> tools.</summary>
     private static Dictionary<string, SaveFile.Group>? OldGroups(Session server)

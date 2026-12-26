@@ -41,6 +41,10 @@ Prefer starting from Steam? Add this to the game's Launch Options instead:
 - The dots under the selected toolbar slot count the tools and consumables of a mixed group too.
 - The list of blocks in the right pane is a single row. A long one scrolls sideways, also with the normal mouse wheel,
   instead of covering the details below it.
+- Toolbar presets: the "Presets..." dropdown under the toolbar, right of the page selector, saves and loads the whole toolbar, all pages, including
+  custom and mixed groups. "Create new..." saves the current toolbar under a name (asks before replacing a preset of the
+  same name). Picking a preset loads it at once. Hover a preset and click its X to delete it (asks first). Presets are
+  shared by all worlds and saves.
 
 ## Keys
 
@@ -56,6 +60,11 @@ None.
 - The plain wheel goes through the blocks of such a group and then on to the next slot, as in the game; it skips the tools.
 - Earlier versions kept the tool groups of all worlds in `%APPDATA%\SpaceEngineers2\CustomGroups\tool-groups.json`.
   Saves that don't have their own file yet still take their groups from there; the file itself is no longer changed.
+- Presets are kept in `%APPDATA%\SpaceEngineers2\CustomGroups\toolbar-presets.json`. They hold blocks, tools,
+  consumables, the game's block groups and custom groups. Slots with anything else (such as a grid's block group) are
+  not part of a preset, and loading a preset leaves those slots as they are. Blocks or tools a world doesn't have are
+  left out when loading, a slot with none of its things left keeps what it had, and a message says how many slots were
+  affected. Locked blocks are not filtered out in survival.
 - Built against Space Engineers 2 4.1.1.97 (Steam). A game update can break it.
 
 ## Logs

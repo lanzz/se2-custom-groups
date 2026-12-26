@@ -23,7 +23,7 @@ namespace SE2CustomGroups.Game;
 [FeatureDeclarations]
 internal static class Hooks
 {
-    public static Feature Details = null!, Drag = null!, Drop = null!, Remove = null!, Reorder = null!, Heading = null!, Mixed = null!, List = null!;
+    public static Feature Details = null!, Drag = null!, Drop = null!, Remove = null!, Reorder = null!, Heading = null!, Mixed = null!, List = null!, Presets = null!;
 
     public static void Declare()
     {
@@ -35,6 +35,7 @@ internal static class Hooks
         Heading = Feature.Define("Slot heading", SlotHeading.Declare, Details);
         Mixed = Feature.Define("Groups with tools and consumables", SlotGroups.Declare, Details);
         List = Feature.Define("Scrollable block list", PaneList.Declare);
+        Presets = Feature.Define("Toolbar presets", PresetMenu.Declare, Mixed);
     }
 
     /// <summary>Engine thread, 1 Hz (called by the plugin's pump).</summary>
