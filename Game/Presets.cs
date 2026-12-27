@@ -26,12 +26,11 @@ internal static class Presets
     };
 
     /// <summary>
-    /// One slot that isn't empty (an empty one is null). Current: the member in hand. BlockGroup: one of the game's own
-    /// block groups, kept as such. Other: something a preset can't hold, such as a block group of a grid; loading leaves
-    /// such a slot as it is.
+    /// One slot that isn't empty (an empty one is null). BlockGroup: one of the game's own block groups, kept as such.
+    /// Other: something a preset can't hold, such as a block group of a grid; loading leaves such a slot as it is.
+    /// What was in hand isn't kept: a loaded slot is as if its things had just been put there.
     /// </summary>
-    public sealed record Slot(List<SaveFile.Member>? Members = null, int Current = 0, Guid? LastBlock = null, bool Other = false,
-        Guid? BlockGroup = null);
+    public sealed record Slot(List<SaveFile.Member>? Members = null, bool Other = false, Guid? BlockGroup = null);
 
     public sealed record Preset(string Name, List<List<Slot?>> Pages);
 
@@ -87,7 +86,11 @@ internal static class Presets
         {
             var tiles = data.ToolbarTiles[page];
             var slots = new List<Slot?>();
-            for (int slot = 0; slot < tiles.Count; slot++)
+            // Each page ends with the game's empty-hands tile (the 0 key), which the toolbar doesn't show: not part of a preset.
+            int count = tiles.Count;
+            while (count > 0 && tiles[count - 1] is DeselectTile)
+                count--;
+            for (int slot = 0; slot < count; slot++)
                 slots.Add(SlotOf(client, data, new ToolbarSelection(page, slot), tiles[slot]));
             pages.Add(slots);
         }
@@ -102,7 +105,7 @@ internal static class Presets
             return new Slot(BlockGroup: vanilla.Guid);
         if (SlotGroups.Of(client, data, slot, tile) is not { } group)
             return new Slot(Other: true);
-        return new Slot(group.Members.Select(SlotGroups.ToSaved).ToList(), Math.Max(0, group.Members.IndexOf(group.Current)), group.LastBlock?.Guid);
+        return new Slot(group.Members.Select(SlotGroups.ToSaved).ToList());
     }
 
     /// <summary>
@@ -119,7 +122,8 @@ internal static class Presets
             for (int index = 0; index < Math.Min(wanted.Count, tiles.Count); index++)
             {
                 var want = wanted[index];
-                if (want is { Other: true })
+                // Presets made before the empty-hands tile was left out hold it as Other; it's never replaced.
+                if (want is { Other: true } || tiles[index] is DeselectTile)
                     continue;
                 var slot = new ToolbarSelection(page, index);
                 var have = SlotOf(client, data, slot, tiles[index]);
@@ -150,9 +154,8 @@ internal static class Presets
                 // Nothing of it in this world: what the slot has now stays.
                 if (found.Count == 0)
                     continue;
-                var current = want.Current >= 0 && want.Current < members.Count ? members[want.Current] ?? found[0] : found[0];
-                var lastBlock = want.LastBlock is { } last ? SlotGroups.Block(last) : null;
-                SlotGroups.Set(client, slot, found, current, lastBlock);
+                // The first one in hand, and blocks in the size the game starts with, as when they are just put there.
+                SlotGroups.Set(client, slot, found, found[0], null);
                 changed++;
             }
         }

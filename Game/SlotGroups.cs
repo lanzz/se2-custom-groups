@@ -465,7 +465,7 @@ internal static class SlotGroups
         return blocks.Length == 0 ? null : Member.Of(blocks);
     }
 
-    public static EntityCompositeDefinition? Block(Guid id) =>
+    private static EntityCompositeDefinition? Block(Guid id) =>
         Singleton<DefinitionManager>.Instance.TryGetDefinition(id, out var definition) ? definition as EntityCompositeDefinition : null;
 
     private static bool IsEntered(Session server) => _world != null && _world.TryGetTarget(out var known) && known == server;
